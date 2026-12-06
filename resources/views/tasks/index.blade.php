@@ -15,6 +15,12 @@
     </x-alert>
     @endif
 
+    @if(session('error'))
+    <x-alert type="danger">
+        {{ session('error') }}
+    </x-alert>
+    @endif
+
     <div class="card">
 
         <div class="table-wrapper">
@@ -32,7 +38,7 @@
 
                 <tbody>
 
-                    @forelse($tasks as $task)
+                    @forelse($tasks->where('user_id', auth()->id()) as $task)
 
                     <tr>
                         <td>
@@ -57,23 +63,29 @@
                                     View
                                 </a>
 
-                                <a href="{{ route('tasks.edit', $task) }}"
-                                    class="btn btn-secondary">
-                                    Edit
-                                </a>
+                                @can('manage-task', $task)
+                                    <a href="{{ route('tasks.edit', $task) }}"
+                                        class="btn btn-secondary">
+                                        Edit
+                                    </a>
 
-                                <form action="{{ route('tasks.destroy', $task) }}"
-                                    method="POST"
-                                    onsubmit="return confirm('Delete this task?')">
+                                    <form action="{{ route('tasks.destroy', $task) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Delete this task?')">
 
-                                    @csrf
-                                    @method('DELETE')
+                                        @csrf
+                                        @method('DELETE')
 
-                                    <button class="btn btn-danger">
-                                        Delete
-                                    </button>
+                                        <button class="btn btn-danger">
+                                            Delete
+                                        </button>
 
-                                </form>
+                                    </form>
+                                @endcan
+
+                                @can('view-all-tasks')
+                                    <small>Owner: {{ $task->user?->name ?? 'Unassigned' }}</small>
+                                @endcan
 
                             </div>
                         </td>
