@@ -1,19 +1,43 @@
+
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\CourseController;
 use Illuminate\Support\Facades\Route;
 
+// Public homepage
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/students/export/csv', [StudentController::class, 'exportCsv'])
-    ->name('students.export');
+// Guest routes
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-Route::post('/students/import/csv', [StudentController::class, 'importCsv'])
-    ->name('students.import');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.submit');
 
-Route::resource('students', StudentController::class);
+    Route::get('/register', [AuthController::class, 'showRegister'])
+        ->name('register');
 
-Route::resource('courses', CourseController::class);
+    Route::post('/register', [AuthController::class, 'register'])
+        ->name('register.submit');
+});
+
+// Authenticated routes
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+
+    Route::get('/students/export/csv', [StudentController::class, 'exportCsv'])
+        ->name('students.export');
+
+    Route::post('/students/import/csv', [StudentController::class, 'importCsv'])
+        ->name('students.import');
+
+    Route::resource('students', StudentController::class);
+
+    Route::resource('courses', CourseController::class);
+});

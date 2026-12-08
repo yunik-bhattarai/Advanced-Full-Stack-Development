@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
@@ -13,8 +14,16 @@ class CourseController extends Controller
      */
     public function index()
     {
+        $user = auth()->user();
+
+        // Admins can see all courses.
+        // Normal users can see only their own courses.
+        $courses = $user->role === 'admin'
+            ? Course::all()
+            : $user->courses;
+
         return view('course.list', [
-            'courses' => Course::all(),
+            'courses' => $courses,
         ]);
     }
 
@@ -31,7 +40,8 @@ class CourseController extends Controller
      */
     public function store(StoreCourseRequest $request)
     {
-        Course::create($request->validated());
+        // Automatically assign the logged-in user as the owner.
+        $request->user()->courses()->create($request->validated());
 
         return redirect()
             ->route('courses.index')
@@ -43,6 +53,8 @@ class CourseController extends Controller
      */
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.detail', [
             'course' => $course,
         ]);
@@ -53,6 +65,8 @@ class CourseController extends Controller
      */
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.edit', [
             'course' => $course,
         ]);
@@ -63,6 +77,8 @@ class CourseController extends Controller
      */
     public function update(UpdateCourseRequest $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->update($request->validated());
 
         return redirect()
@@ -75,6 +91,8 @@ class CourseController extends Controller
      */
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
