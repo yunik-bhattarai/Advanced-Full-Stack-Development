@@ -10,16 +10,18 @@
     </x-page-header>
 
     @if(session('success'))
-    <x-alert>
-        {{ session('success') }}
-    </x-alert>
+        <x-alert>
+            {{ session('success') }}
+        </x-alert>
     @endif
 
     @if(session('error'))
-    <x-alert type="danger">
-        {{ session('error') }}
-    </x-alert>
+        <x-alert type="danger">
+            {{ session('error') }}
+        </x-alert>
     @endif
+
+    <x-searchbar id="search" placeholder="Search tasks..." />
 
     <div class="card">
 
@@ -40,67 +42,62 @@
 
                     @forelse($tasks->where('user_id', auth()->id()) as $task)
 
-                    <tr>
-                        <td>
-                            <strong>{{ $task->title }}</strong>
-                        </td>
+                        <tr>
+                            <td>
+                                <strong>{{ $task->title }}</strong>
+                            </td>
 
-                        <td>
-                            <span class="badge badge-{{ $task->status }}">
-                                {{ ucfirst(str_replace('_', ' ', $task->status)) }}
-                            </span>
-                        </td>
+                            <td>
+                                <span class="badge badge-{{ $task->status }}">
+                                    {{ ucfirst(str_replace('_', ' ', $task->status)) }}
+                                </span>
+                            </td>
 
-                        <td>
-                            {{ $task->due_date?->format('M d, Y') ?? 'Not set' }}
-                        </td>
+                            <td>
+                                {{ $task->due_date?->format('M d, Y') ?? 'Not set' }}
+                            </td>
 
-                        <td>
-                            <div class="actions">
+                            <td>
+                                <div class="actions">
 
-                                <a href="{{ route('tasks.show', $task) }}"
-                                    class="btn btn-outline">
-                                    View
-                                </a>
-
-                                @can('manage-task', $task)
-                                    <a href="{{ route('tasks.edit', $task) }}"
-                                        class="btn btn-secondary">
-                                        Edit
+                                    <a href="{{ route('tasks.show', $task) }}"
+                                        class="btn btn-outline">
+                                        View
                                     </a>
 
-                                    <form action="{{ route('tasks.destroy', $task) }}"
-                                        method="POST"
-                                        onsubmit="return confirm('Delete this task?')">
+                                    @can('manage-task', $task)
+                                        <a href="{{ route('tasks.edit', $task) }}"
+                                            class="btn btn-secondary">
+                                            Edit
+                                        </a>
 
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button class="btn btn-danger">
+                                        <button
+                                            type="button"
+                                            class="btn btn-danger"
+                                            data-id="{{ $task->id }}"
+                                            onclick="openDeleteModal(this)">
                                             Delete
                                         </button>
+                                    @endcan
 
-                                    </form>
-                                @endcan
+                                    @can('view-all-tasks')
+                                        <small>Owner: {{ $task->user?->name ?? 'Unassigned' }}</small>
+                                    @endcan
 
-                                @can('view-all-tasks')
-                                    <small>Owner: {{ $task->user?->name ?? 'Unassigned' }}</small>
-                                @endcan
-
-                            </div>
-                        </td>
-                    </tr>
+                                </div>
+                            </td>
+                        </tr>
 
                     @empty
 
-                    <tr>
-                        <td colspan="4">
-                            <div class="empty-state">
-                                <h3>No tasks found</h3>
-                                <p>Create your first task to get started.</p>
-                            </div>
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <h3>No tasks found</h3>
+                                    <p>Create your first task to get started.</p>
+                                </div>
+                            </td>
+                        </tr>
 
                     @endforelse
 
@@ -111,5 +108,12 @@
         </div>
 
     </div>
+
+    <x-modal id="task-modal" />
+
+@push('scripts')
+    <script src="{{ asset('js/fetch-demo.js') }}"></script>
+    <script src="{{ asset('js/tasks.js') }}"></script>
+@endpush
 
 </x-layouts.app>

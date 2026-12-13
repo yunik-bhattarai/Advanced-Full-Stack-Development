@@ -16,9 +16,30 @@ class TaskController extends Controller
      */
     public function index(Request $request)
     {
-        $tasks = Gate::allows('view-all-tasks')
-            ? Task::with('user')->latest()->get()
-            : $request->user()->tasks()->latest()->get();
+        $query = $request->user()->isAdmin()
+            ? Task::query()
+            : $request->user()->tasks();
+
+        if ($request->filled('search')) {
+            $query->where('title', 'like', '%' . $request->string('search') . '%');
+        }
+
+        $tasks = $query->with('user')->latest()->get();
+
+        if ($request->ajax()) {
+            return response()->json($tasks->map(function (Task $task): array {
+                return [
+                    'id' => $task->id,
+                    'title' => $task->title,
+                    'status' => $task->status,
+                    'due_date' => $task->due_date?->format('M d, Y') ?? 'Not set',
+                    'owner_name' => $task->user?->name,
+                    'can_manage' => Gate::allows('manage-task', $task),
+                    'view_url' => route('tasks.show', $task),
+                    'edit_url' => route('tasks.edit', $task),
+                ];
+            }));
+        }
 
         return view('tasks.index', compact('tasks'));
     }
@@ -68,6 +89,16 @@ class TaskController extends Controller
     }
 
     /**
+     * Show the delete confirmation for the resource.
+     */
+    public function delete(Task $task)
+    {
+        Gate::authorize('manage-task', $task);
+
+        return view('tasks.partials.delete-confirmation', compact('task'));
+    }
+
+    /**
      * Update the specified resource in storage.
      */
     public function update(UpdateTaskRequest $request, Task $task)
@@ -86,13 +117,17 @@ class TaskController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task)
+    public function destroy(Request $request, Task $task)
     {
         if ($redirect = $this->denyRedirect($task)) {
             return $redirect;
         }
 
         $task->delete();
+
+        if ($request->ajax()) {
+            return response()->noContent();
+        }
 
         return redirect()
             ->route('tasks.index')
