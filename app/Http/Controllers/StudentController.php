@@ -12,12 +12,41 @@ use League\Csv\Writer;
 class StudentController extends Controller
 {
     /**
-     * Display a listing of students.
+     * Display the student listing page.
      */
     public function index()
     {
-        return view('student.list', [
-            'students' => Student::all(),
+        return view('student.list');
+    }
+
+    /**
+     * Retrieve student data with search and pagination.
+     */
+    public function data(Request $request)
+    {
+        $search = $request->input('search', '');
+        $page = max(1, (int) $request->input('page', 1));
+
+        $query = Student::query();
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        $total = (clone $query)->count();
+        $perPage = 10;
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $students = $query
+            ->orderBy('id')
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
         ]);
     }
 
@@ -129,45 +158,64 @@ class StudentController extends Controller
             'csv_file' => 'required|file|mimes:csv,txt',
         ]);
 
-        $csv = Reader::createFromPath(
-            $request->file('csv_file')->getRealPath(),
-            'r'
-        );
-
-        $csv->setHeaderOffset(0);
-
-        $records = $csv->getRecords();
-
-        $imported = 0;
-
-        foreach ($records as $record) {
-            if (
-                empty($record['Name']) ||
-                empty($record['Email']) ||
-                empty($record['Phone']) ||
-                empty($record['Date of Birth']) ||
-                empty($record['Address'])
-            ) {
-                continue;
-            }
-
-            Student::updateOrCreate(
-                [
-                    'email' => $record['Email'],
-                ],
-                [
-                    'name' => $record['Name'],
-                    'phone' => $record['Phone'],
-                    'date_of_birth' => $record['Date of Birth'],
-                    'address' => $record['Address'],
-                ]
+        try {
+            $csv = Reader::createFromPath(
+                $request->file('csv_file')->getRealPath(),
+                'r'
             );
 
-            $imported++;
-        }
+            $csv->setDelimiter(',');
+            $csv->skipEmptyRecords();
+            $csv->setHeaderOffset(0);
 
-        return redirect()
-            ->route('students.index')
-            ->with('success', $imported . ' student(s) imported successfully.');
+            $headers = $csv->getHeader();
+
+            $headers = array_map(function ($header) {
+                return trim(preg_replace('/^\xEF\xBB\xBF/', '', $header));
+            }, $headers);
+
+            $csv->setHeader($headers);
+
+            $records = $csv->getRecords();
+
+            $imported = 0;
+
+            foreach ($records as $record) {
+                if (
+                    empty($record['Name']) ||
+                    empty($record['Email']) ||
+                    empty($record['Phone']) ||
+                    empty($record['Date of Birth']) ||
+                    empty($record['Address'])
+                ) {
+                    continue;
+                }
+
+                Student::updateOrCreate(
+                    [
+                        'email' => trim($record['Email']),
+                    ],
+                    [
+                        'name' => trim($record['Name']),
+                        'phone' => trim($record['Phone']),
+                        'date_of_birth' => trim($record['Date of Birth']),
+                        'address' => trim($record['Address']),
+                    ]
+                );
+
+                $imported++;
+            }
+
+            return redirect()
+                ->route('students.index')
+                ->with('success', $imported . ' student(s) imported successfully.');
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('students.index')
+                ->with('error', 'CSV import failed. Please check the CSV file format.');
+        }
     }
 }

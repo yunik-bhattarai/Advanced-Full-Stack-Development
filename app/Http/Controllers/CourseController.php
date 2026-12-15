@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
@@ -25,6 +26,30 @@ class CourseController extends Controller
         return view('course.list', [
             'courses' => $courses,
         ]);
+    }
+
+    /**
+     * Search courses using AJAX.
+     */
+    public function search(Request $request)
+    {
+        $user = $request->user();
+
+        // Start with all courses for admins.
+        // Normal users can search only their own courses.
+        $query = $user->role === 'admin'
+            ? Course::query()
+            : $user->courses();
+
+        // Filter courses by name.
+        $search = $request->input('search', '');
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        // Return matching courses as JSON.
+        return response()->json($query->get());
     }
 
     /**
