@@ -4,77 +4,57 @@
 
 @section('content')
 
-    <h1>Edit Student</h1>
+    <div class="mx-auto max-w-2xl">
+        <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
+            <h1 class="text-2xl font-semibold text-gray-900 sm:text-3xl">Edit Student</h1>
 
-    @include('partials.errors')
+            @include('partials.errors')
 
-    <form action="{{ route('students.update', $student) }}" method="POST">
-        @csrf
-        @method('PUT')
+            <form action="{{ route('students.update', $student) }}" method="POST" class="mt-6 space-y-5">
+                @csrf
+                @method('PUT')
 
-        <div>
-            <label for="name">Name:</label><br>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                value="{{ old('name', $student->name) }}"
-            >
+                <x-form-input name="name" label="Name:" :value="old('name', $student->name)" />
+
+                <x-form-input
+                    name="email"
+                    label="Email:"
+                    type="email"
+                    :value="old('email', $student->email)"
+                />
+
+                <x-form-input name="phone" label="Phone:" :value="old('phone', $student->phone)" />
+
+                <x-form-input
+                    name="date_of_birth"
+                    label="Date of Birth:"
+                    type="date"
+                    :value="old('date_of_birth', $student->date_of_birth?->format('Y-m-d'))"
+                />
+
+                <x-form-textarea
+                    name="address"
+                    label="Address:"
+                    :value="old('address', $student->address)"
+                />
+
+                <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+                    <button
+                        type="submit"
+                        class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Update Student
+                    </button>
+
+                    <a
+                        href="{{ route('students.show', $student) }}"
+                        class="rounded-md border border-gray-300 bg-white px-4 py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                        Cancel
+                    </a>
+                </div>
+            </form>
         </div>
-
-        <br>
-
-        <div>
-            <label for="email">Email:</label><br>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ old('email', $student->email) }}"
-            >
-        </div>
-
-        <br>
-
-        <div>
-            <label for="phone">Phone:</label><br>
-            <input
-                type="text"
-                id="phone"
-                name="phone"
-                value="{{ old('phone', $student->phone) }}"
-            >
-        </div>
-
-        <br>
-
-        <div>
-            <label for="date_of_birth">Date of Birth:</label><br>
-            <input
-                type="date"
-                id="date_of_birth"
-                name="date_of_birth"
-                value="{{ old('date_of_birth', $student->date_of_birth?->format('Y-m-d')) }}"
-            >
-        </div>
-
-        <br>
-
-        <div>
-            <label for="address">Address:</label><br>
-            <textarea
-                id="address"
-                name="address"
-            >{{ old('address', $student->address) }}</textarea>
-        </div>
-
-        <br>
-
-        <button type="submit">Update Student</button>
-
-        <a href="{{ route('students.show', $student) }}">
-            Cancel
-        </a>
-    </form>
+    </div>
 
 @endsection

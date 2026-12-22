@@ -48,8 +48,15 @@ class CourseController extends Controller
             $query->where('name', 'like', '%' . $search . '%');
         }
 
+        $courses = $query->get()->map(function (Course $course) use ($user) {
+            $courseData = $course->toArray();
+            $courseData['can_manage'] = $user->can('manage-course', $course);
+
+            return $courseData;
+        });
+
         // Return matching courses as JSON.
-        return response()->json($query->get());
+        return response()->json($courses);
     }
 
     /**
