@@ -2,6 +2,7 @@ const modal = document.getElementById('task-modal');
 const modalTitle = modal.querySelector('.modal-header h2');
 const modalBody = modal.querySelector('.modal-body');
 const searchInput = document.getElementById('search');
+
 let searchController = null;
 let searchTimeoutId = null;
 
@@ -59,10 +60,7 @@ async function confirmDelete(button) {
             throw new Error(`Request failed with status ${response.status}`);
         }
 
-        document
-            .querySelector(`tbody button[data-id="${id}"]`)
-            ?.closest('tr')
-            ?.remove();
+        document.querySelector(`[data-task-id="${id}"]`)?.remove();
 
         closeModal();
     } catch (error) {
@@ -109,7 +107,7 @@ async function searchTasks() {
             throw new Error(`Server responded with status ${response.status}`);
         }
 
-        renderTable(await response.json());
+        renderCards(await response.json());
     } catch (error) {
         if (error.name !== 'AbortError') {
             console.error(error);
@@ -118,66 +116,87 @@ async function searchTasks() {
     }
 }
 
-function renderTable(tasks) {
-    const tbody = document.querySelector('table tbody');
-    tbody.replaceChildren();
+function renderCards(tasks) {
+    const container = document.getElementById('task-list');
+
+    if (!container) {
+        return;
+    }
+
+    container.replaceChildren();
 
     if (tasks.length === 0) {
-        const row = document.createElement('tr');
-        const cell = document.createElement('td');
         const emptyState = document.createElement('div');
         const heading = document.createElement('h3');
         const message = document.createElement('p');
 
-        cell.colSpan = 4;
-        emptyState.className = 'empty-state';
+        emptyState.className = 'bg-white border border-gray-200 rounded-xl p-10 text-center';
+        heading.className = 'text-xl font-bold text-gray-800 mb-2';
         heading.textContent = 'No tasks found';
+
+        message.className = 'text-gray-500';
         message.textContent = 'Try a different search term.';
+
         emptyState.append(heading, message);
-        cell.append(emptyState);
-        row.append(cell);
-        tbody.append(row);
+        container.append(emptyState);
 
         return;
     }
 
     tasks.forEach((task) => {
-        const row = document.createElement('tr');
-        const titleCell = document.createElement('td');
-        const statusCell = document.createElement('td');
-        const dueDateCell = document.createElement('td');
-        const actionsCell = document.createElement('td');
-        const actions = document.createElement('div');
-        const title = document.createElement('strong');
+        const card = document.createElement('div');
+        const header = document.createElement('div');
+        const title = document.createElement('h3');
         const status = document.createElement('span');
+        const description = document.createElement('p');
+        const dueDate = document.createElement('p');
+        const actions = document.createElement('div');
         const viewLink = document.createElement('a');
 
-        title.textContent = task.title;
-        titleCell.append(title);
+        card.dataset.taskId = task.id;
+        card.className = 'bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition';
 
-        status.className = `badge badge-${task.status}`;
+        header.className = 'flex justify-between items-start gap-3 mb-3';
+
+        title.className = 'text-lg font-bold text-gray-800';
+        title.textContent = task.title;
+
+        status.className = `text-xs font-semibold px-3 py-1 rounded-full ${
+            task.status === 'completed'
+                ? 'bg-green-100 text-green-700'
+                : task.status === 'in_progress'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'bg-yellow-100 text-yellow-700'
+        }`;
+
         status.textContent = task.status.replaceAll('_', ' ')
             .replace(/^./, (character) => character.toUpperCase());
-        statusCell.append(status);
 
-        dueDateCell.textContent = task.due_date;
+        description.className = 'text-gray-600 text-sm mb-4';
+        description.textContent = task.description || 'No description provided.';
 
-        actions.className = 'actions';
-        viewLink.className = 'btn btn-outline';
+        dueDate.className = 'text-sm text-gray-500 mb-4';
+        dueDate.textContent = `Due date: ${task.due_date || 'Not set'}`;
+
+        actions.className = 'flex flex-wrap gap-2 border-t border-gray-100 pt-4';
+
         viewLink.href = task.view_url;
+        viewLink.className = 'bg-gray-100 text-gray-700 px-3 py-2 rounded-lg text-sm hover:bg-gray-200';
         viewLink.textContent = 'View';
+
+        header.append(title, status);
         actions.append(viewLink);
 
         if (task.can_manage) {
             const editLink = document.createElement('a');
             const deleteButton = document.createElement('button');
 
-            editLink.className = 'btn btn-secondary';
             editLink.href = task.edit_url;
+            editLink.className = 'bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700';
             editLink.textContent = 'Edit';
 
             deleteButton.type = 'button';
-            deleteButton.className = 'btn btn-danger';
+            deleteButton.className = 'bg-red-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-700';
             deleteButton.dataset.id = task.id;
             deleteButton.textContent = 'Delete';
             deleteButton.addEventListener('click', () => openDeleteModal(deleteButton));
@@ -186,13 +205,14 @@ function renderTable(tasks) {
         }
 
         if (task.owner_name) {
-            const owner = document.createElement('small');
+            const owner = document.createElement('p');
+            owner.className = 'text-sm text-gray-500 mb-4';
             owner.textContent = `Owner: ${task.owner_name}`;
-            actions.append(owner);
+            card.append(header, description, dueDate, owner, actions);
+        } else {
+            card.append(header, description, dueDate, actions);
         }
 
-        actionsCell.append(actions);
-        row.append(titleCell, statusCell, dueDateCell, actionsCell);
-        tbody.append(row);
+        container.append(card);
     });
 }

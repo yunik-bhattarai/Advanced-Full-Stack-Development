@@ -4,7 +4,7 @@
         title="All Tasks"
         description="Manage and track your tasks">
         <a href="{{ route('tasks.create') }}"
-            class="btn btn-primary">
+            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
             + Create Task
         </a>
     </x-page-header>
@@ -23,97 +23,43 @@
 
     <x-searchbar id="search" placeholder="Search tasks..." />
 
-    <div class="card">
+    @php
+        $visibleTasks = $tasks->where('user_id', auth()->id());
 
-        <div class="table-wrapper">
+        if (auth()->user()->can('view-all-tasks')) {
+            $visibleTasks = $tasks;
+        }
+    @endphp
 
-            <table>
+    @if($visibleTasks->isEmpty())
 
-                <thead>
-                    <tr>
-                        <th>Task</th>
-                        <th>Status</th>
-                        <th>Due Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+        <div class="bg-white border border-gray-200 rounded-xl p-10 text-center">
+            <h3 class="text-xl font-bold text-gray-800 mb-2">
+                No tasks found
+            </h3>
+            <p class="text-gray-500">
+                Create your first task to get started.
+            </p>
+        </div>
 
-                <tbody>
+    @else
 
-                    @forelse($tasks->where('user_id', auth()->id()) as $task)
+        <div id="task-list"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-                        <tr>
-                            <td>
-                                <strong>{{ $task->title }}</strong>
-                            </td>
-
-                            <td>
-                                <span class="badge badge-{{ $task->status }}">
-                                    {{ ucfirst(str_replace('_', ' ', $task->status)) }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ $task->due_date?->format('M d, Y') ?? 'Not set' }}
-                            </td>
-
-                            <td>
-                                <div class="actions">
-
-                                    <a href="{{ route('tasks.show', $task) }}"
-                                        class="btn btn-outline">
-                                        View
-                                    </a>
-
-                                    @can('manage-task', $task)
-                                        <a href="{{ route('tasks.edit', $task) }}"
-                                            class="btn btn-secondary">
-                                            Edit
-                                        </a>
-
-                                        <button
-                                            type="button"
-                                            class="btn btn-danger"
-                                            data-id="{{ $task->id }}"
-                                            onclick="openDeleteModal(this)">
-                                            Delete
-                                        </button>
-                                    @endcan
-
-                                    @can('view-all-tasks')
-                                        <small>Owner: {{ $task->user?->name ?? 'Unassigned' }}</small>
-                                    @endcan
-
-                                </div>
-                            </td>
-                        </tr>
-
-                    @empty
-
-                        <tr>
-                            <td colspan="4">
-                                <div class="empty-state">
-                                    <h3>No tasks found</h3>
-                                    <p>Create your first task to get started.</p>
-                                </div>
-                            </td>
-                        </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
+            @foreach($visibleTasks as $task)
+                <x-task-card :task="$task" />
+            @endforeach
 
         </div>
 
-    </div>
+    @endif
 
     <x-modal id="task-modal" />
 
-@push('scripts')
-    <script src="{{ asset('js/fetch-demo.js') }}"></script>
-    <script src="{{ asset('js/tasks.js') }}"></script>
-@endpush
+    @push('scripts')
+        <script src="{{ asset('js/fetch-demo.js') }}"></script>
+        <script src="{{ asset('js/tasks.js') }}"></script>
+    @endpush
 
 </x-layouts.app>
